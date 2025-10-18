@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Runner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background-color: #0f3460;
+        }
+        
+        #score-display, #coins-display {
+            position: absolute;
+            color: white;
+            font-size: 4vw;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+            padding: 1vw 2vw;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 2vw;
+        }
+        
+        #score-display {
+            top: 2vw;
+            left: 2vw;
+        }
+        
+        #coins-display {
+            top: 2vw;
+            right: 2vw;
+            display: flex;
+            align-items: center;
+        }
+        
+        .coin-icon {
+            width: 4vw;
+            height: 4vw;
+            background: gold;
+            border-radius: 50%;
+            margin-right: 1vw;
+            position: relative;
+        }
+        
+        .coin-icon::after {
+            content: '';
+            position: absolute;
+            width: 1.6vw;
+            height: 1.6vw;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            top: 0.8vw;
+            left: 0.8vw;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 4vw;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 4vw;
+            z-index: 10;
+        }
+        
+        .control-btn {
+            width: 15vw;
+            height: 15vw;
+            background: rgba(233, 69, 96, 0.7);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 6vw;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border: 0.6vw solid white;
+            touch-action: manipulation;
+        }
+        
+        #start-screen, #game-over-screen, #shop-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(15, 52, 96, 0.95);
+            color: white;
+            z-index: 20;
+            text-align: center;
+            padding: 4vw;
+        }
+        
+        #game-over-screen, #shop-screen {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 8vw;
+            margin-bottom: 4vw;
+            color: #e94560;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        button {
+            padding: 2.5vw 6vw;
+            font-size: 4vw;
+            background-color: #e94560;
+            color: white;
+            border: none;
+            border-radius: 6vw;
+            cursor: pointer;
+            margin-top: 4vw;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            background-color: #ff6b81;
+            transform: scale(1.05);
+        }
+        
+        .instructions {
+            text-align: center;
+            margin-top: 4vw;
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 3.5vw;
+        }
+        
+        .final-score {
+            font-size: 6vw;
+            margin: 4vw 0;
+            color: #e94560;
+        }
+        
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3vw;
+            margin: 2vw 0;
+            border-radius: 2vw;
+        }
+        
+        .shop-item-info {
+            text-align: left;
+            flex: 1;
+        }
+        
+        .shop-item-title {
+            font-size: 4vw;
+            font-weight: bold;
+            margin-bottom: 1vw;
+        }
+        
+        .shop-item-desc {
+            font-size: 3vw;
+            opacity: 0.8;
+        }
+        
+        .shop-item-price {
+            display: flex;
+            align-items: center;
+            font-size: 4vw;
+            font-weight: bold;
+            margin-right: 2vw;
+        }
+        
+        .shop-buttons {
+            display: flex;
+            gap: 2vw;
+        }
+        
+        .upgrade-btn {
+            padding: 1.6vw 3vw;
+            font-size: 3vw;
+        }
+        
+        .upgrade-level {
+            font-size: 3.5vw;
+            margin-top: 1vw;
+            color: gold;
+        }
+        
+        #shop-button, #back-button {
+            position: absolute;
+            top: 4vw;
+            padding: 1.6vw 3vw;
+            font-size: 3vw;
+        }
+        
+        #shop-button {
+            right: 4vw;
+            background: #533483;
+        }
+        
+        #back-button {
+            left: 4vw;
+            background: #533483;
+        }
+        
+        .character-preview {
+            width: 16vw;
+            height: 16vw;
+            margin: 2vw auto;
+            position: relative;
+        }
+        
+        .stats {
+            margin-top: 2vw;
+            font-size: 3.5vw;
+            color: #e94560;
+        }
+        
+        #fullscreen-btn {
+            position: absolute;
+            top: 2vw;
+            right: 2vw;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            border-radius: 1vw;
+            padding: 1vw 2vw;
+            font-size: 3vw;
+            z-index: 15;
+            cursor: pointer;
+        }
+        
+        /* Медиа-запросы для больших экранов */
+        @media (min-width: 768px) {
+            #score-display, #coins-display {
+                font-size: 2vw;
+            }
+            
+            .coin-icon {
+                width: 2vw;
+                height: 2vw;
+            }
+            
+            .coin-icon::after {
+                width: 0.8vw;
+                height: 0.8vw;
+                top: 0.4vw;
+                left: 0.4vw;
+            }
+            
+            #controls {
+                bottom: 2vw;
+                padding: 0 2vw;
+            }
+            
+            .control-btn {
+                width: 8vw;
+                height: 8vw;
+                font-size: 3vw;
+                border-width: 0.3vw;
+            }
+            
+            h1 {
+                font-size: 4vw;
+            }
+            
+            button {
+                padding: 1.5vw 3vw;
+                font-size: 2vw;
+                border-radius: 3vw;
+                margin-top: 2vw;
+            }
+            
+            .instructions {
+                font-size: 1.8vw;
+                margin-top: 2vw;
+            }
+            
+            .final-score {
+                font-size: 3vw;
+                margin: 2vw 0;
+            }
+            
+            .shop-item {
+                padding: 1.5vw;
+                margin: 1vw 0;
+            }
+            
+            .shop-item-title {
+                font-size: 2vw;
+            }
+            
+            .shop-item-desc {
+                font-size: 1.5vw;
+            }
+            
+            .shop-item-price {
+                font-size: 2vw;
+            }
+            
+            .upgrade-btn {
+                padding: 0.8vw 1.5vw;
+                font-size: 1.5vw;
+            }
+            
+            .upgrade-level {
+                font-size: 1.8vw;
+            }
+            
+            #shop-button, #back-button {
+                padding: 0.8vw 1.5vw;
+                font-size: 1.5vw;
+            }
+            
+            .stats {
+                font-size: 1.8vw;
+            }
+            
+            #fullscreen-btn {
+                font-size: 1.5vw;
+                padding: 0.5vw 1vw;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        <button id="fullscreen-btn">⛶</button>
+        <div id="score-display">Очки: 0</div>
+        <div id="coins-display">
+            <div class="coin-icon"></div>
+            <span id="coins-count">0</span>
+        </div>
+        
+        <div id="controls">
+            <div class="control-btn" id="left-btn">←</div>
+            <div class="control-btn" id="right-btn">→</div>
+        </div>
+        
+        <div id="start-screen">
+            <h1>SUBWAY RUNNER</h1>
+            <div class="stats">Рекорд: <span id="high-score">0</span></div>
+            <div class="stats">Монеты: <span id="total-coins">0</span></div>
+            <button id="start-button">НАЧАТЬ ИГРУ</button>
+            <button id="shop-button-start">МАГАЗИН</button>
+            <button id="reset-button">СБРОСИТЬ ПРОГРЕСС</button>
+            <div class="instructions">
+                Используйте кнопки внизу экрана или клавиши A/D для перемещения между дорожками.<br>
+                Нажимайте на экран или пробел для прыжка.<br>
+                Уворачивайтесь от препятствий, залазьте на поезда и собирайте монеты!
+            </div>
+        </div>
+        
+        <div id="game-over-screen">
+            <h1>ИГРА ОКОНЧЕНА</h1>
+            <div class="final-score" id="final-score">Очки: 0</div>
+            <div class="final-score">Монеты: <span id="final-coins">0</span></div>
+            <div class="final-score" id="new-record" style="display:none; color:gold;">НОВЫЙ РЕКОРД!</div>
+            <button id="restart-button">ИГРАТЬ СНОВА</button>
+            <button id="shop-button-end">МАГАЗИН</button>
+        </div>
+        
+        <div id="shop-screen">
+            <h1>МАГАЗИН</h1>
+            <div class="coins-display">Ваши монеты: <span id="shop-coins">0</span></div>
+            
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <div class="shop-item-title">Скорость</div>
+                    <div class="shop-item-desc">Увеличивает начальную скорость</div>
+                    <div class="upgrade-level">Уровень: <span id="speed-level">1</span></div>
+                </div>
+                <div class="shop-buttons">
+                    <div class="shop-item-price">50</div>
+                    <button class="upgrade-btn" id="upgrade-speed">Улучшить</button>
+                </div>
+            </div>
+            
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <div class="shop-item-title">Магнит</div>
+                    <div class="shop-item-desc">Притягивает монеты на большем расстоянии</div>
+                    <div class="upgrade-level">Уровень: <span id="magnet-level">1</span></div>
+                </div>
+                <div class="shop-buttons">
+                    <div class="shop-item-price">100</div>
+                    <button class="upgrade-btn" id="upgrade-magnet">Улучшить</button>
+                </div>
+            </div>
+            
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <div class="shop-item-title">Защита</div>
+                    <div class="shop-item-desc">Дает шанс избежать столкновения</div>
+                    <div class="upgrade-level">Уровень: <span id="shield-level">1</span></div>
+                </div>
+                <div class="shop-buttons">
+                    <div class="shop-item-price">150</div>
+                    <button class="upgrade-btn" id="upgrade-shield">Улучшить</button>
+                </div>
+            </div>
+            
+            <div class="shop-item">
+                <div class="shop-item-info">
+                    <div class="shop-item-title">Мультипликатор</div>
+                    <div class="shop-item-desc">Увеличивает получаемые очки</div>
+                    <div class="upgrade-level">Уровень: <span id="multiplier-level">1</span></div>
+                </div>
+                <div class="shop-buttons">
+                    <div class="shop-item-price">200</div>
+                    <button class="upgrade-btn" id="upgrade-multiplier">Улучшить</button>
+                </div>
+            </div>
+            
+            <button id="back-button">НАЗАД</button>
+        </div>
+    </div>
+
+    <script>
+        // Получаем элементы DOM
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score-display');
+        const coinsDisplay = document.getElementById('coins-count');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const shopButtonStart = document.getElementById('shop-button-start');
+        const shopButtonEnd = document.getElementById('shop-button-end');
+        const backButton = document.getElementById('back-button');
+        const resetButton = document.getElementById('reset-button');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const finalScore = document.getElementById('final-score');
+        const finalCoins = document.getElementById('final-coins');
+        const shopCoins = document.getElementById('shop-coins');
+        const leftBtn = document.getElementById('left-btn');
+        const rightBtn = document.getElementById('right-btn');
+        const highScoreDisplay = document.getElementById('high-score');
+        const totalCoinsDisplay = document.getElementById('total-coins');
+        const newRecordDisplay = document.getElementById('new-record');
+
+        // Элементы улучшений
+        const upgradeSpeed = document.getElementById('upgrade-speed');
+        const upgradeMagnet = document.getElementById('upgrade-magnet');
+        const upgradeShield = document.getElementById('upgrade-shield');
+        const upgradeMultiplier = document.getElementById('upgrade-multiplier');
+        const speedLevel = document.getElementById('speed-level');
+        const magnetLevel = document.getElementById('magnet-level');
+        const shieldLevel = document.getElementById('shield-level');
+        const multiplierLevel = document.getElementById('multiplier-level');
+
+        // Игровые переменные
+        let gameActive = false;
+        let score = 0;
+        let coins = 0;
+        let totalCoins = 0;
+        let highScore = 0;
+        let gameSpeed = 5;
+        let lanes = [];
+        let currentLane = 1;
+        let isJumping = false;
+        let jumpHeight = 0;
+        let maxJumpHeight = 100;
+        let jumpSpeed = 8;
+        let isOnTrain = false;
+        let obstacleInterval, coinInterval;
+        
+        // Размеры игрового поля
+        let canvasWidth, canvasHeight;
+        
+        // Система улучшений
+        let upgrades = {
+            speed: { level: 1, price: 50, effect: 0 },
+            magnet: { level: 1, price: 100, effect: 0 },
+            shield: { level: 1, price: 150, effect: 0 },
+            multiplier: { level: 1, price: 200, effect: 1 }
+        };
+        
+        // Игровые объекты
+        const player = {
+            width: 0,
+            height: 0,
+            x: 0,
+            y: 0,
+            color: '#e94560'
+        };
+        
+        let obstacles = [];
+        let coinsArray = [];
+        let particles = [];
+        
+        // Функция для настройки размеров canvas
+        function setupCanvas() {
+            canvasWidth = window.innerWidth;
+            canvasHeight = window.innerHeight;
+            
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            
+            // Настраиваем дорожки
+            const laneWidth = canvasWidth / 3;
+            lanes = [laneWidth / 2, laneWidth * 1.5, laneWidth * 2.5];
+            
+            // Настраиваем размеры игрока
+            player.width = canvasWidth * 0.1;
+            player.height = canvasHeight * 0.13;
+            player.x = lanes[currentLane] - player.width / 2;
+            player.y = canvasHeight - player.height - canvasHeight * 0.1;
+            
+            // Настраиваем высоту прыжка
+            maxJumpHeight = canvasHeight * 0.15;
+        }
+        
+        // Функции для работы с localStorage
+        function saveGame() {
+            const gameData = {
+                highScore: highScore,
+                totalCoins: totalCoins,
+                upgrades: upgrades
+            };
+            localStorage.setItem('subwayRunnerSave', JSON.stringify(gameData));
+        }
+        
+        function loadGame() {
+            const savedData = localStorage.getItem('subwayRunnerSave');
+            if (savedData) {
+                const gameData = JSON.parse(savedData);
+                highScore = gameData.highScore || 0;
+                totalCoins = gameData.totalCoins || 0;
+                
+                // Загружаем улучшения, если они есть
+                if (gameData.upgrades) {
+                    upgrades = gameData.upgrades;
+                }
+                
+                updateStats();
+                updateShopUI();
+            }
+        }
+        
+        function resetGame() {
+            if (confirm('Вы уверены, что хотите сбросить весь прогресс? Это действие нельзя отменить.')) {
+                localStorage.removeItem('subwayRunnerSave');
+                highScore = 0;
+                totalCoins = 0;
+                upgrades = {
+                    speed: { level: 1, price: 50, effect: 0 },
+                    magnet: { level: 1, price: 100, effect: 0 },
+                    shield: { level: 1, price: 150, effect: 0 },
+                    multiplier: { level: 1, price: 200, effect: 1 }
+                };
+                updateStats();
+                updateShopUI();
+            }
+        }
+        
+        function updateStats() {
+            highScoreDisplay.textContent = highScore;
+            totalCoinsDisplay.textContent = totalCoins;
+        }
+        
+        // Функция для полноэкранного режима
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Ошибка при включении полноэкранного режима: ${err.message}`);
+                });
+                fullscreenBtn.textContent = '⛶';
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    fullscreenBtn.textContent = '⛶';
+                }
+            }
+        }
+        
+        // Класс для препятствий
+        class Obstacle {
+            constructor(lane) {
+                this.width = canvasWidth * 0.1;
+                this.height = canvasHeight * 0.13;
+                this.x = lanes[lane] - this.width / 2;
+                this.y = -this.height;
+                this.color = '#533483';
+                this.speed = gameSpeed;
+                // Уменьшаем частоту появления барьеров (только 20% шанс)
+                this.type = Math.random() > 0.8 ? 'barrier' : 'train';
+                // Для поездов уменьшаем высоту
+                if (this.type === 'train') {
+                    this.height = canvasHeight * 0.1;
+                }
+            }
+            
+            update() {
+                this.y += this.speed;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                
+                if (this.type === 'train') {
+                    // Рисуем поезд
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.fillStyle = '#0f3460';
+                    ctx.fillRect(this.x + this.width * 0.08, this.y + this.height * 0.08, 
+                                this.width * 0.84, this.height * 0.84);
+                    
+                    // Окна поезда
+                    ctx.fillStyle = '#e94560';
+                    for (let i = 0; i < 3; i++) {
+                        ctx.fillRect(this.x + this.width * 0.17 + i * this.width * 0.25, 
+                                    this.y + this.height * 0.25, 
+                                    this.width * 0.17, this.height * 0.25);
+                    }
+                    
+                    // Верх поезда (платформа для прыжка)
+                    ctx.fillStyle = '#333';
+                    ctx.fillRect(this.x, this.y, this.width, this.height * 0.08);
+                } else {
+                    // Рисуем барьер
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.fillRect(this.x + this.width * 0.08, this.y + this.height * 0.06, 
+                                this.width * 0.84, this.height * 0.08);
+                    ctx.fillRect(this.x + this.width * 0.08, this.y + this.height * 0.86, 
+                                this.width * 0.84, this.height * 0.08);
+                }
+            }
+        }
+        
+        // Класс для монет
+        class Coin {
+            constructor(lane) {
+                this.width = canvasWidth * 0.05;
+                this.height = canvasWidth * 0.05;
+                this.x = lanes[lane] - this.width / 2;
+                this.y = -this.height;
+                this.color = '#FFD700';
+                this.speed = gameSpeed;
+                this.collected = false;
+                this.rotation = 0;
+            }
+            
+            update() {
+                this.y += this.speed;
+                this.rotation += 0.1;
+                
+                // Эффект магнита
+                if (upgrades.magnet.level > 1) {
+                    const magnetRange = canvasWidth * 0.1 + (upgrades.magnet.level - 1) * canvasWidth * 0.04;
+                    const dx = player.x + player.width/2 - (this.x + this.width/2);
+                    const dy = player.y + player.height/2 - (this.y + this.height/2);
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (distance < magnetRange) {
+                        this.x += dx * 0.05;
+                        this.y += dy * 0.05;
+                    }
+                }
+            }
+            
+            draw() {
+                if (!this.collected) {
+                    ctx.save();
+                    ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                    ctx.rotate(this.rotation);
+                    
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.width/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Блики на монете
+                    ctx.fillStyle = '#FFF';
+                    ctx.beginPath();
+                    ctx.arc(-this.width * 0.17, -this.width * 0.17, this.width * 0.17, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+            }
+        }
+        
+        // Класс для частиц
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = Math.random() * canvasWidth * 0.01 + canvasWidth * 0.004;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.life = 30;
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life--;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 30;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        // Функция для прыжка
+        function jump() {
+            if (!isJumping) {
+                isJumping = true;
+                jumpHeight = 0;
+            }
+        }
+        
+        // Функция для обработки прыжка
+        function updateJump() {
+            if (isJumping) {
+                jumpHeight += jumpSpeed;
+                if (jumpHeight >= maxJumpHeight) {
+                    jumpSpeed = -jumpSpeed;
+                } else if (jumpHeight <= 0) {
+                    isJumping = false;
+                    jumpSpeed = Math.abs(jumpSpeed);
+                    jumpHeight = 0;
+                }
+            }
+        }
+        
+        // Функция для проверки, находится ли игрок на поезде
+        function checkTrainCollision() {
+            isOnTrain = false;
+            
+            for (let obstacle of obstacles) {
+                if (obstacle.type === 'train') {
+                    // Проверяем, находится ли игрок над поездом
+                    const isAboveTrain = 
+                        player.x < obstacle.x + obstacle.width &&
+                        player.x + player.width > obstacle.x &&
+                        player.y + player.height <= obstacle.y + obstacle.height * 0.17 &&
+                        player.y + player.height >= obstacle.y - obstacle.height * 0.08;
+                    
+                    // Проверяем, находится ли игрок на той же полосе, что и поезд
+                    const playerLane = lanes.indexOf(player.x + player.width/2);
+                    const trainLane = lanes.indexOf(obstacle.x + obstacle.width/2);
+                    const isSameLane = playerLane === trainLane;
+                    
+                    if (isAboveTrain && isSameLane && isJumping) {
+                        isOnTrain = true;
+                        // Игрок приземляется на поезд
+                        player.y = obstacle.y - player.height;
+                        isJumping = false;
+                        jumpHeight = 0;
+                        
+                        // Начисляем очки за прыжок на поезд
+                        score += 20 * upgrades.multiplier.effect;
+                        updateScore();
+                        
+                        // Создаем эффект приземления
+                        for (let i = 0; i < 5; i++) {
+                            particles.push(new Particle(
+                                player.x + player.width/2,
+                                player.y + player.height,
+                                '#e94560'
+                            ));
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            // Если игрок не на поезде, возвращаем его на нормальную позицию
+            if (!isOnTrain && !isJumping) {
+                player.y = canvasHeight - player.height - canvasHeight * 0.1;
+            }
+        }
+        
+        // Функция для рисования игрока
+        function drawPlayer() {
+            // Сохраняем контекст для применения трансформаций
+            ctx.save();
+            
+            // Применяем прыжок
+            const yOffset = isJumping ? -jumpHeight : 0;
+            
+            // Тело игрока
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y + yOffset, player.width, player.height);
+            
+            // Голова
+            ctx.fillStyle = '#FFB6C1';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y - player.height * 0.13 + yOffset, 
+                   player.width * 0.33, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Глаза
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2 - player.width * 0.13, 
+                   player.y - player.height * 0.19 + yOffset, 
+                   player.width * 0.08, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width/2 + player.width * 0.13, 
+                   player.y - player.height * 0.19 + yOffset, 
+                   player.width * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Улыбка
+            ctx.strokeStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y - player.height * 0.06 + yOffset, 
+                   player.width * 0.17, 0, Math.PI);
+            ctx.stroke();
+            
+            // Одежда
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(player.x, player.y + player.height/2 + yOffset, player.width, player.height/2);
+            
+            // Эффект щита
+            if (upgrades.shield.level > 1) {
+                ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y + player.height/2 + yOffset, 
+                       player.width/2 + player.width * 0.08, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Восстанавливаем контекст
+            ctx.restore();
+        }
+        
+        // Функция для рисования дорожек
+        function drawLanes() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = canvasWidth * 0.005;
+            
+            for (let i = 0; i < lanes.length; i++) {
+                ctx.beginPath();
+                ctx.moveTo(lanes[i], 0);
+                ctx.lineTo(lanes[i], canvasHeight);
+                ctx.stroke();
+            }
+            
+            // Рисуем линии на дорожках (эффект движения)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = canvasWidth * 0.01;
+            for (let i = 0; i < canvasHeight; i += canvasHeight * 0.067) {
+                const offset = (Date.now() / 20) % (canvasHeight * 0.067);
+                ctx.beginPath();
+                ctx.moveTo(0, i - offset);
+                ctx.lineTo(canvasWidth, i - offset);
+                ctx.stroke();
+            }
+        }
+        
+        // Функция для создания препятствий
+        function createObstacle() {
+            const lane = Math.floor(Math.random() * 3);
+            // Уменьшаем частоту барьеров до 20%, поезда - 80%
+            const type = Math.random() > 0.8 ? 'barrier' : 'train';
+            const obstacle = new Obstacle(lane);
+            obstacle.type = type;
+            obstacles.push(obstacle);
+        }
+        
+        // Функция для создания монет
+        function createCoin() {
+            const lane = Math.floor(Math.random() * 3);
+            coinsArray.push(new Coin(lane));
+        }
+        
+        // Функция для обновления игры
+        function updateGame() {
+            // Обновляем прыжок
+            updateJump();
+            
+            // Проверяем, находится ли игрок на поезде
+            checkTrainCollision();
+            
+            // Обновляем препятствия
+            for (let i = 0; i < obstacles.length; i++) {
+                obstacles[i].update();
+                
+                // Проверяем столкновение с игроком (только если не на поезде и не в прыжке над поездом)
+                if (!isOnTrain && !(isJumping && obstacles[i].type === 'train')) {
+                    if (
+                        player.x < obstacles[i].x + obstacles[i].width &&
+                        player.x + player.width > obstacles[i].x &&
+                        player.y < obstacles[i].y + obstacles[i].height &&
+                        player.y + player.height > obstacles[i].y
+                    ) {
+                        // Шанс избежать столкновения с улучшением щита
+                        const shieldChance = (upgrades.shield.level - 1) * 0.1;
+                        if (Math.random() > shieldChance) {
+                            gameOver();
+                            return;
+                        } else {
+                            // Сработал щит - создаем частицы
+                            for (let j = 0; j < 10; j++) {
+                                particles.push(new Particle(
+                                    player.x + player.width/2,
+                                    player.y + player.height/2,
+                                    'cyan'
+                                ));
+                            }
+                            obstacles.splice(i, 1);
+                            i--;
+                            continue;
+                        }
+                    }
+                }
+                
+                // Удаляем препятствия, которые ушли за экран
+                if (obstacles[i].y > canvasHeight) {
+                    obstacles.splice(i, 1);
+                    i--;
+                    score += 10 * upgrades.multiplier.effect; // Начисляем очки за уклонение от препятствия
+                    updateScore();
+                }
+            }
+            
+            // Обновляем монеты
+            for (let i = 0; i < coinsArray.length; i++) {
+                coinsArray[i].update();
+                
+                // Проверяем сбор монеты
+                if (
+                    !coinsArray[i].collected &&
+                    player.x < coinsArray[i].x + coinsArray[i].width &&
+                    player.x + player.width > coinsArray[i].x &&
+                    player.y < coinsArray[i].y + coinsArray[i].height &&
+                    player.y + player.height > coinsArray[i].y
+                ) {
+                    coinsArray[i].collected = true;
+                    coins += 1;
+                    totalCoins += 1;
+                    score += 50 * upgrades.multiplier.effect; // Начисляем очки за сбор монеты
+                    
+                    // Создаем частицы для эффекта сбора монеты
+                    for (let j = 0; j < 8; j++) {
+                        particles.push(new Particle(
+                            coinsArray[i].x + coinsArray[i].width/2,
+                            coinsArray[i].y + coinsArray[i].height/2,
+                            'gold'
+                        ));
+                    }
+                    
+                    updateScore();
+                    updateCoins();
+                }
+                
+                // Удаляем монеты, которые ушли за экран
+                if (coinsArray[i].y > canvasHeight) {
+                    coinsArray.splice(i, 1);
+                    i--;
+                }
+            }
+            
+            // Обновляем частицы
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+        
+        // Функция для отрисовки игры
+        function drawGame() {
+            // Очищаем canvas
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            // Рисуем фон
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+            
+            // Рисуем дорожки
+            drawLanes();
+            
+            // Рисуем препятствия
+            for (let obstacle of obstacles) {
+                obstacle.draw();
+            }
+            
+            // Рисуем монеты
+            for (let coin of coinsArray) {
+                coin.draw();
+            }
+            
+            // Рисуем частицы
+            for (let particle of particles) {
+                particle.draw();
+            }
+            
+            // Рисуем игрока
+            drawPlayer();
+        }
+        
+        // Функция игрового цикла
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            updateGame();
+            drawGame();
+            
+            // Увеличиваем скорость игры со временем
+            if (score > 0 && score % 500 === 0) {
+                gameSpeed = 5 + upgrades.speed.effect + Math.floor(score / 500);
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Функция для обновления счета
+        function updateScore() {
+            scoreDisplay.textContent = `Очки: ${score}`;
+        }
+        
+        // Функция для обновления монет
+        function updateCoins() {
+            coinsDisplay.textContent = coins;
+            shopCoins.textContent = totalCoins;
+        }
+        
+        // Функция окончания игры
+        function gameOver() {
+            gameActive = false;
+            
+            // Останавливаем интервалы создания объектов
+            clearInterval(obstacleInterval);
+            clearInterval(coinInterval);
+            
+            // Проверяем новый рекорд
+            let newRecord = false;
+            if (score > highScore) {
+                highScore = score;
+                newRecord = true;
+                newRecordDisplay.style.display = 'block';
+            } else {
+                newRecordDisplay.style.display = 'none';
+            }
+            
+            // Сохраняем игру
+            saveGame();
+            
+            finalScore.textContent = `Очки: ${score}`;
+            finalCoins.textContent = coins;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // Функция начала игры
+        function startGame() {
+            gameActive = true;
+            score = 0;
+            coins = 0;
+            gameSpeed = 5 + upgrades.speed.effect;
+            obstacles = [];
+            coinsArray = [];
+            particles = [];
+            currentLane = 1;
+            player.x = lanes[currentLane] - player.width / 2;
+            player.y = canvasHeight - player.height - canvasHeight * 0.1;
+            isJumping = false;
+            jumpHeight = 0;
+            isOnTrain = false;
+            
+            updateScore();
+            updateCoins();
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            shopScreen.style.display = 'none';
+            
+            // Запускаем создание препятствий и монет
+            obstacleInterval = setInterval(createObstacle, 1500 - upgrades.speed.effect * 100);
+            coinInterval = setInterval(createCoin, 1000 - upgrades.speed.effect * 50);
+            
+            // Запускаем игровой цикл
+            gameLoop();
+        }
+        
+        // Функция для открытия магазина
+        function openShop() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            shopScreen.style.display = 'flex';
+            updateShopUI();
+        }
+        
+        // Функция для обновления UI магазина
+        function updateShopUI() {
+            // Обновляем цены и уровни
+            speedLevel.textContent = upgrades.speed.level;
+            magnetLevel.textContent = upgrades.magnet.level;
+            shieldLevel.textContent = upgrades.shield.level;
+            multiplierLevel.textContent = upgrades.multiplier.level;
+            
+            upgradeSpeed.textContent = `Улучшить (${upgrades.speed.price})`;
+            upgradeMagnet.textContent = `Улучшить (${upgrades.magnet.price})`;
+            upgradeShield.textContent = `Улучшить (${upgrades.shield.price})`;
+            upgradeMultiplier.textContent = `Улучшить (${upgrades.multiplier.price})`;
+            
+            // Проверяем, хватает ли монет для улучшений
+            upgradeSpeed.disabled = totalCoins < upgrades.speed.price;
+            upgradeMagnet.disabled = totalCoins < upgrades.magnet.price;
+            upgradeShield.disabled = totalCoins < upgrades.shield.price;
+            upgradeMultiplier.disabled = totalCoins < upgrades.multiplier.price;
+        }
+        
+        // Функция для покупки улучшения
+        function buyUpgrade(type) {
+            if (totalCoins >= upgrades[type].price) {
+                totalCoins -= upgrades[type].price;
+                upgrades[type].level++;
+                
+                // Увеличиваем цену для следующего уровня
+                upgrades[type].price = Math.floor(upgrades[type].price * 1.5);
+                
+                // Применяем эффекты улучшений
+                switch(type) {
+                    case 'speed':
+                        upgrades.speed.effect = upgrades.speed.level - 1;
+                        break;
+                    case 'magnet':
+                        upgrades.magnet.effect = upgrades.magnet.level - 1;
+                        break;
+                    case 'shield':
+                        upgrades.shield.effect = upgrades.shield.level - 1;
+                        break;
+                    case 'multiplier':
+                        upgrades.multiplier.effect = 1 + (upgrades.multiplier.level - 1) * 0.5;
+                        break;
+                }
+                
+                updateStats();
+                updateShopUI();
+                saveGame();
+                
+                // Создаем эффект покупки
+                for (let i = 0; i < 15; i++) {
+                    particles.push(new Particle(
+                        canvasWidth / 2,
+                        canvasHeight / 2,
+                        type === 'speed' ? 'red' : 
+                        type === 'magnet' ? 'blue' : 
+                        type === 'shield' ? 'cyan' : 'gold'
+                    ));
+                }
+            }
+        }
+        
+        // Обработчики событий для управления
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            
+            if ((e.key === 'ArrowLeft' || e.key === 'a') && currentLane > 0) {
+                currentLane--;
+                player.x = lanes[currentLane] - player.width / 2;
+            } else if ((e.key === 'ArrowRight' || e.key === 'd') && currentLane < 2) {
+                currentLane++;
+                player.x = lanes[currentLane] - player.width / 2;
+            } else if (e.key === ' ' || e.key === 'w' || e.key === 'ArrowUp') {
+                jump();
+            }
+        });
+        
+        // Сенсорное управление - исправленная версия
+        leftBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (gameActive && currentLane > 0) {
+                currentLane--;
+                player.x = lanes[currentLane] - player.width / 2;
+            }
+        });
+        
+        rightBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (gameActive && currentLane < 2) {
+                currentLane++;
+                player.x = lanes[currentLane] - player.width / 2;
+            }
+        });
+        
+        // Добавляем обработчик для прыжка по тапу на экран
+        canvas.addEventListener('click', (e) => {
+            if (gameActive) {
+                jump();
+            }
+        });
+        
+        // Обработчики кнопок
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+        shopButtonStart.addEventListener('click', openShop);
+        shopButtonEnd.addEventListener('click', openShop);
+        backButton.addEventListener('click', () => {
+            shopScreen.style.display = 'none';
+            if (gameActive) {
+                // Игра активна, возвращаемся к игре
+            } else {
+                startScreen.style.display = 'flex';
+            }
+        });
+        resetButton.addEventListener('click', resetGame);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+        
+        // Обработчики улучшений
+        upgradeSpeed.addEventListener('click', () => buyUpgrade('speed'));
+        upgradeMagnet.addEventListener('click', () => buyUpgrade('magnet'));
+        upgradeShield.addEventListener('click', () => buyUpgrade('shield'));
+        upgradeMultiplier.addEventListener('click', () => buyUpgrade('multiplier'));
+        
+        // Обработчик изменения размера окна
+        window.addEventListener('resize', () => {
+            setupCanvas();
+        });
+        
+        // Инициализация
+        setupCanvas();
+        loadGame();
+        updateCoins();
+        updateShopUI();
+    </script>
+</body>
+</html>
